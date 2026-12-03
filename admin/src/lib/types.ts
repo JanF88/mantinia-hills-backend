@@ -19,6 +19,7 @@ export const ABLEHNUNGSGRUND_LABEL: Record<string, string> = {
   preis: 'Preis / zu teuer',
   storniert_durch_gast: 'Gast hat abgesagt',
   abgelaufen: 'Angebot abgelaufen (automatisch)',
+  nicht_bezahlt: 'Buchung nicht bezahlt (automatisch)',
   sonstiges: 'Sonstiges',
 }
 
@@ -72,6 +73,8 @@ export interface Buchung {
   zahlung_referenz: string | null
   /** Warum abgelehnt? (belegt | keine_reaktion | preis | storniert_durch_gast | abgelaufen | sonstiges) */
   ablehnungsgrund: string | null
+  /** Direktbuchung wartet bis zu diesem Zeitpunkt auf die PayPal-Zahlung (danach automatisch geschlossen). */
+  reserviert_bis: string | null
   /** Einweg-Token für die Feedback-Seite; null = nicht angefragt oder bereits abgegeben. */
   feedback_token: string | null
   /** Wann die Feedback-Mail versendet wurde (automatisch 2 Tage nach Abreise). */

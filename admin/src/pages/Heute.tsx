@@ -96,7 +96,10 @@ export default function Heute() {
         wartet.push({ buchung: b, hinweis: stand })
         zugeteilt.add(b.id)
       } else if (b.status === 'bestaetigt') {
-        wartet.push({ buchung: b, hinweis: 'Anzahlung ausstehend' })
+        const hinweis = b.reserviert_bis
+          ? `Gast zahlt gerade · reserviert bis ${new Date(b.reserviert_bis).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`
+          : 'Anzahlung ausstehend'
+        wartet.push({ buchung: b, hinweis })
         zugeteilt.add(b.id)
       }
     }

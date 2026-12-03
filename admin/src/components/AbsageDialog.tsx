@@ -16,9 +16,9 @@ interface Props {
   onAbbrechen: () => void
 }
 
-// Manuell wählbare Absagegründe („abgelaufen" vergibt nur der Auto-Ablauf).
+// Manuell wählbare Absagegründe („abgelaufen"/„nicht_bezahlt" vergibt nur die Automatik).
 const ABLEHNUNGSGRUENDE = Object.entries(ABLEHNUNGSGRUND_LABEL)
-  .filter(([wert]) => wert !== 'abgelaufen')
+  .filter(([wert]) => wert !== 'abgelaufen' && wert !== 'nicht_bezahlt')
   .map(([wert, label]) => ({ wert, label }))
 
 export default function AbsageDialog({ buchung, einstellungen, onFertig, onAbbrechen }: Props) {

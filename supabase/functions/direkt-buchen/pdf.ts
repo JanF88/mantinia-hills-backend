@@ -219,6 +219,11 @@ const TX = {
     ohne: (n: string) => `Bitte überweisen Sie den Betrag unter Angabe der Rechnungsnummer ${n}.`,
     rest: (r: string) => `Der Restbetrag von ${r} wird vor Anreise fällig.`,
     faellig: (d: string) => `Die Anzahlung ist zahlbar innerhalb von 7 Tagen, bis spätestens ${d}. Erst mit Zahlungseingang ist Ihre Reservierung verbindlich und der Zeitraum fest für Sie geblockt.`,
+    // Variante „bereits bezahlt" (Direktbuchung mit Sofortzahlung)
+    introBezahlt: "vielen Dank für Ihre Buchung. Ihre Anzahlung haben wir erhalten, Ihr Aufenthalt ist damit fest für Sie reserviert.",
+    bezahltLabel: (d: string) => `Bezahlt per PayPal am ${d}`,
+    bezahltHinweis: (ref: string) => `Zahlung erhalten (PayPal-Referenz ${ref}). Es ist nichts weiter zu tun.`,
+    restBis: (r: string, d: string) => `Der Restbetrag von ${r} ist bis spätestens ${d} fällig. Die Abschlussrechnung erhalten Sie rechtzeitig per E-Mail.`,
   },
   en: {
     titel: (n: string) => `Deposit invoice ${n}`,
@@ -230,6 +235,10 @@ const TX = {
     ohne: (n: string) => `Please transfer the amount quoting invoice number ${n}.`,
     rest: (r: string) => `The remaining balance of ${r} is due before arrival.`,
     faellig: (d: string) => `The deposit is payable within 7 days, by ${d} at the latest. Only once payment has been received is your reservation binding and the period firmly blocked for you.`,
+    introBezahlt: "thank you for your booking. We have received your deposit, your stay is now firmly reserved for you.",
+    bezahltLabel: (d: string) => `Paid via PayPal on ${d}`,
+    bezahltHinweis: (ref: string) => `Payment received (PayPal reference ${ref}). No further action is required.`,
+    restBis: (r: string, d: string) => `The remaining balance of ${r} is due by ${d} at the latest. You will receive the final invoice by e-mail in good time.`,
   },
 };
 
@@ -281,11 +290,33 @@ export function anzahlungInhalt(opts: {
   gastName: string; gastEmail: string; nummer: string; datumISO: string;
   angebotNummer: string; angebotGesamt: number; anzahlungBetrag: number; anzahlungProzent: number;
   anreiseISO: string; abreiseISO: string; anbieter: Anbieter; lang?: PdfSprache;
+  /** Gesetzt = Rechnung über eine bereits per PayPal bezahlte Anzahlung (keine Zahlungsaufforderung). */
+  bezahlt?: { referenz: string; restFaelligISO: string };
 }): DokumentInhalt {
   const lang: PdfSprache = opts.lang ?? "de";
   const t = TX[lang];
   const restbetrag = opts.angebotGesamt - opts.anzahlungBetrag;
   const zeitraum = `${datumL(opts.anreiseISO, lang)} – ${datumL(opts.abreiseISO, lang)}`;
+  if (opts.bezahlt) {
+    return {
+      lang,
+      titel: t.titel(opts.nummer),
+      nummer: t.rechnung(opts.nummer),
+      datumDE: datumL(opts.datumISO, lang),
+      empfaenger: { name: opts.gastName, email: opts.gastEmail },
+      intro: [t.introBezahlt],
+      positionen: [{
+        bezeichnung: t.pos(opts.anzahlungProzent, zeitraum, opts.angebotNummer, eurPdf(opts.angebotGesamt)),
+        menge: 1, einzelpreis: opts.anzahlungBetrag, betrag: opts.anzahlungBetrag,
+      }],
+      summen: [{ label: t.bezahltLabel(datumL(opts.datumISO, lang)), betrag: opts.anzahlungBetrag, fett: true }],
+      hinweise: [
+        t.bezahltHinweis(opts.bezahlt.referenz),
+        t.restBis(eurPdf(restbetrag), datumL(opts.bezahlt.restFaelligISO, lang)),
+      ],
+      anbieter: opts.anbieter,
+    };
+  }
   // Fälligkeit der Anzahlung: 7 Tage ab Rechnungsdatum (UTC-sicher).
   const faelligD = new Date(`${opts.datumISO}T12:00:00Z`);
   faelligD.setUTCDate(faelligD.getUTCDate() + 7);
