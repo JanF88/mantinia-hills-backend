@@ -8,7 +8,8 @@ form-encoded an einen Zapier-Webhook UND an unsere Supabase Edge Function.
 
 - **Supabase** (Projekt-Name `mantinia-hills`, Org `vnlavhfekzvkavfuhtob`): Postgres + Auth + Storage + Edge Functions `anfrage-webhook`, `angebot-annehmen` (öffentlich, Token-Link aus der Angebots-Mail), `sende-mail` (SMTP über Hostinger-Postfach, Secret SMTP_PASS)
 - **admin/**: Vite + React + TypeScript SPA (deutsche UI), produktiv unter https://clients.mantinia-hills.com (GitHub Pages, Branch `gh-pages`)
-- **PDFs** werden mit pdf-lib erzeugt (Angebot AN-…, alle Rechnungen RE-…), in den privaten Storage-Bucket `dokumente` archiviert; Rechnungen tragen einen EPC-QR-Code („Giro-Code") zum Bezahlen. Client-seitig in `admin/src/pdf/`, serverseitig portiert in `supabase/functions/angebot-annehmen/pdf.ts` — Layout-Änderungen müssen in beiden Dateien nachgezogen werden.
+- **PDFs** werden mit pdf-lib erzeugt (Angebot AN-…, alle Rechnungen RE-…), in den privaten Storage-Bucket `dokumente` archiviert; Rechnungen tragen einen EPC-QR-Code („Giro-Code") zum Bezahlen. Client-seitig in `admin/src/pdf/`, serverseitig portiert in `supabase/functions/{angebot-annehmen,direkt-buchen,paypal-zahlung,anfrage-webhook}/pdf.ts` — Layout-Änderungen müssen in allen Kopien nachgezogen werden.
+- **Sofortangebot:** `anfrage-webhook` erstellt bei freiem Zeitraum (Anreise ≥ 2 Tage) sofort Angebot + PDF + Mail mit Annahme-Button (Status `angebot_erstellt`, `meta.sofortangebot`). Schalter: Einstellung `sofortangebot_aktiv`. Mails laufen per `EdgeRuntime.waitUntil` im Hintergrund.
 - **E-Mails** (Angebot mit Annahme-Button, Buchungsbestätigung, Rechnungen, Storno) gehen beim jeweiligen Schritt optional per Checkbox raus; Texte sind Vorlagen im Einstellungs-Key `mail_vorlagen` (Defaults: `admin/src/lib/mailVorlagen.ts`, Annahme-Default dupliziert in der Edge Function).
 
 ## Workflow / Status-Maschine

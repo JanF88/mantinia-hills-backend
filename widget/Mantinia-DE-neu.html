@@ -466,7 +466,7 @@
   function postMitWiederholung(body, versuch){
     versuch = versuch || 1;
     return fetch(BACKEND_WEBHOOK, { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'}, body:body, keepalive:true })
-      .then(function(r){ if(!r.ok){ throw new Error('http'); } })
+      .then(function(r){ if(!r.ok){ throw new Error('http'); } return r.json().catch(function(){ return {}; }); })
       .catch(function(){
         if(versuch < 3){ return new Promise(function(res){ setTimeout(res, 1500); }).then(function(){ return postMitWiederholung(body, versuch+1); }); }
       });
@@ -789,16 +789,24 @@
       var versand = (window.Promise && Promise.allSettled)
         ? Promise.allSettled([ sendToZapier(payload, pdfBase64, pdfFilename), sendToBackend(payload) ])
         : sendToZapier(payload, pdfBase64, pdfFilename);
-      Promise.resolve(versand).then(function(){ showSuccess(payload); }, function(){ showSuccess(payload); });
+      // Antwort des Backends (2. Eintrag) sagt, ob das Sofortangebot schon unterwegs ist.
+      Promise.resolve(versand).then(function(res){
+        var backend = (res && res[1] && res[1].status === 'fulfilled') ? res[1].value : null;
+        showSuccess(payload, backend);
+      }, function(){ showSuccess(payload, null); });
     });
   }
 
-  function showSuccess(payload){
+  function showSuccess(payload, backend){
     var card=document.querySelector('#fa-wrap .fa-card');
+    var sofort = !!(backend && backend.sofortangebot);
+    var text = sofort
+      ? 'Ihr persönliches Angebot ist in wenigen Minuten per E-Mail bei Ihnen ('+esc(payload.email)+'). Mit einem Klick auf „Angebot annehmen“ sichern Sie sich den Zeitraum. Bitte schauen Sie auch im Spam-Ordner nach. Bei Fragen melden Sie sich jederzeit gerne direkt bei uns.'
+      : 'Ihre unverbindliche Anfrage über '+payload.gesamtpreis_eur+' € ist bei uns eingegangen. Wir werden uns schnellstmöglich mit Ihnen in Verbindung setzen. Sollten Sie in der Zwischenzeit weitere Fragen haben, melden Sie sich jederzeit gerne direkt bei uns.';
     card.innerHTML='<div style="text-align:center;padding:30px 10px;">'+
       '<div style="font-size:40px;margin-bottom:10px;color:#681318;">✓</div>'+
       '<p class="fa-q" style="font-size:22px;">Vielen Dank, '+esc(payload.vorname)+'!</p>'+
-      '<p class="fa-sub" style="font-size:15px;">Ihre unverbindliche Anfrage über '+payload.gesamtpreis_eur+' € ist bei uns eingegangen. Wir werden uns schnellstmöglich mit Ihnen in Verbindung setzen. Sollten Sie in der Zwischenzeit weitere Fragen haben, melden Sie sich jederzeit gerne direkt bei uns.</p>'+
+      '<p class="fa-sub" style="font-size:15px;">'+text+'</p>'+
       '<p class="fa-sub" style="font-size:15px;margin-bottom:20px;">Hier können Sie sich Ihre Anfrage noch einmal als PDF herunterladen.</p>'+
       '<button class="fa-btn fa-btn-next" id="fa-pdf" style="flex:none;display:inline-block;width:auto;padding:13px 26px;">PDF herunterladen</button>'+
       '<p class="fa-note" id="fa-pdf-note" style="text-align:center;display:none;">PDF wird erstellt …</p>'+

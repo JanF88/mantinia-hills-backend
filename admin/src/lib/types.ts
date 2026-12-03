@@ -171,6 +171,8 @@ export interface Einstellungen {
   transfer_optionen: TransferOption[]
   anzahlung_prozent_default: number
   angebot_gueltig_tage: number
+  /** Website-Anfragen bekommen automatisch ein Angebot (Edge Function anfrage-webhook). */
+  sofortangebot_aktiv: boolean
   abschlussrechnung_tage_vorher: number
   restzahlung_faellig_tage: number
   storno_stufen: StornoStufe[]

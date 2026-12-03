@@ -15,6 +15,7 @@ const STANDARD_EINSTELLUNGEN: Record<string, unknown> = {
   transfer_optionen: [{ eur: 0, label: 'Kein Transfer' }, { eur: 50, label: 'Eine Fahrt' }, { eur: 100, label: 'Hin & zurück' }],
   anzahlung_prozent_default: 30,
   angebot_gueltig_tage: 14,
+  sofortangebot_aktiv: true,
   abschlussrechnung_tage_vorher: 14,
   restzahlung_faellig_tage: 7,
   storno_stufen: [{ min_tage: 60, prozent: 20 }, { min_tage: 30, prozent: 50 }, { min_tage: 7, prozent: 80 }, { min_tage: 0, prozent: 100 }],

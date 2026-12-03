@@ -210,6 +210,16 @@ export default function Einstellungen() {
         <p style={{ fontSize: 13, color: 'var(--grau)', marginBottom: 0 }}>
           14 / 7 heißt: Die Abschlussrechnung wird 14 Tage vor Anreise fällig (Erinnerung), das Zahlungsziel liegt 7 Tage vor Anreise.
         </p>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 16 }}>
+          <input type="checkbox" style={{ width: 'auto' }} checked={e.sofortangebot_aktiv !== false}
+            onChange={(ev) => set('sofortangebot_aktiv', ev.target.checked)} />
+          <strong>Sofortangebot:</strong> Website-Anfragen automatisch ein Angebot senden
+        </label>
+        <p style={{ fontSize: 13, color: 'var(--grau)', marginBottom: 0 }}>
+          Ist der Zeitraum frei und die Anreise mindestens 2 Tage entfernt, bekommt der Gast sofort das Angebot mit „Angebot annehmen“-Button
+          (Preis aus den Einstellungen, Gültigkeit wie oben, höchstens bis zum Tag vor der Anreise). Belegte oder sehr kurzfristige Anfragen bleiben „Neu“
+          und landen bei dir. In der Mail „Neue Anfrage“ steht jeweils, ob das Angebot raus ist.
+        </p>
       </details>
 
       <details className="card akkordeon">
