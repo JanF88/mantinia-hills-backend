@@ -958,7 +958,10 @@
   if(urlP.get('anreise') || urlP.get('personen')){
     prefill({ anreise:urlP.get('anreise'), abreise:urlP.get('abreise'), personen:urlP.get('personen') });
   }
-  window.addEventListener('mantinia:prefill', function(e){ prefill(e.detail); });
+  /* Der Loader kann das Widget neu aufbauen → alten Listener ersetzen statt stapeln. */
+  if(window.__mhPrefillListener) window.removeEventListener('mantinia:prefill', window.__mhPrefillListener);
+  window.__mhPrefillListener = function(e){ prefill(e.detail); };
+  window.addEventListener('mantinia:prefill', window.__mhPrefillListener);
   window.MantiniaBuchung = { prefill: prefill };
 
   ladePreise();
