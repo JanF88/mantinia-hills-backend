@@ -91,7 +91,7 @@ export default function ZahlungStatus() {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f7f5f2', padding: 20 }}>
       <div style={{ background: '#fff', border: '1px solid #e2ddd6', borderRadius: 14, padding: 40, maxWidth: 480, textAlign: 'center' }}>
-        <div style={{ fontSize: 40, marginBottom: 10 }}>{inhalt.ok ? '✓' : 'ℹ'}</div>
+        <div style={{ fontSize: 40, marginBottom: 10 }}>{status === 'ok' || status === 'bereits' ? '✓' : 'ℹ'}</div>
         <h1 style={{ color: inhalt.ok ? '#681318' : '#b00020', fontSize: 24, margin: '0 0 14px' }}>{inhalt.titel}</h1>
         <p style={{ fontSize: 15, lineHeight: 1.6, color: '#2c2c2a', margin: 0 }}>{inhalt.text}</p>
         {status === 'abbruch' && ztGueltig && (
