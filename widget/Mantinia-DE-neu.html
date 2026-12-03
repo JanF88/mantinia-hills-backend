@@ -416,9 +416,10 @@
       });
       belegungStatus = 'ok';
       renderCal();
+      if(typeof prefillTermine==='function') prefillTermine();
     }).catch(function(){
       if(versuch < 3){ setTimeout(function(){ ladeBelegung(versuch + 1); }, 1500); }
-      else { belegungStatus = 'fehler'; renderCal(); }
+      else { belegungStatus = 'fehler'; renderCal(); if(typeof prefillTermine==='function') prefillTermine(); }
     });
   }
   function spanFrei(aStr,bStr){ var a=parseDate(aStr), b=parseDate(bStr); var d=new Date(a); while(d<=b){ if(blocked[ymd(d)]) return false; d.setDate(d.getDate()+1); } return true; }
@@ -929,10 +930,41 @@
     return doc;
   }
 
+  /* ===== Vorbelegung (Landingpage-Hero / Links) =====
+     Quellen: URL ?anreise=JJJJ-MM-TT&abreise=JJJJ-MM-TT&personen=N
+     oder window.dispatchEvent(new CustomEvent('mantinia:prefill',{detail:{anreise,abreise,personen}})).
+     Termine werden erst nach geladener Belegung übernommen und nur, wenn frei. */
+  var offenePrefill = null;
+  function istIso(v){ return typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v); }
+  function prefill(p){
+    if(!p) return;
+    var n = parseInt(p.personen,10);
+    if(n>=1 && n<=6){ state.people=n; $('fa-people').value=n; $('fa-people-out').textContent=n; }
+    if(istIso(p.anreise)){ offenePrefill = { anreise:p.anreise, abreise: istIso(p.abreise)?p.abreise:null }; }
+    if(belegungStatus!=='laedt') prefillTermine();
+    updateTotal();
+    if(n>=1 || offenePrefill) showStep(1);
+  }
+  function prefillTermine(){
+    if(!offenePrefill) return;
+    var a=offenePrefill.anreise, b=offenePrefill.abreise; offenePrefill=null;
+    if(parseDate(a) < todayMid() || blocked[a]) return;
+    state.arrival=a; state.departure=null;
+    if(b && b>a && spanFrei(a,b)) state.departure=b;
+    var d=parseDate(a); calView=new Date(d.getFullYear(), d.getMonth(), 1);
+    renderCal(); updateTotal(); validate();
+  }
+  var urlP = new URLSearchParams(window.location.search);
+  if(urlP.get('anreise') || urlP.get('personen')){
+    prefill({ anreise:urlP.get('anreise'), abreise:urlP.get('abreise'), personen:urlP.get('personen') });
+  }
+  window.addEventListener('mantinia:prefill', function(e){ prefill(e.detail); });
+  window.MantiniaBuchung = { prefill: prefill };
+
   ladePreise();
   ladeBelegung();
   renderCal();
   updateTotal();
-  showStep(0);
+  if(step===0) showStep(0);
 })();
 </script>
