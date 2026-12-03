@@ -6,7 +6,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const KEY = Deno.env.get("ICAL_KEY") ?? "015681fdb57dfca7aaf38572f463bbcd";
+// Zugriffsschutz: ?key= wird gegen den Vault-Schlüssel 'cron_key' geprüft (RPC cron_key_ok).
 const KULANZ_TAGE = 3;
 const GUELTIG_TAGE_FALLBACK = 14;
 
@@ -23,7 +23,9 @@ function json(status: number, body: unknown): Response {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const url = new URL(req.url);
-  if (url.searchParams.get("key") !== KEY) return json(403, { error: "forbidden" });
+  const keyCheck = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const { data: keyOk } = await keyCheck.rpc("cron_key_ok", { p_key: url.searchParams.get("key") ?? "" });
+  if (keyOk !== true) return json(403, { error: "forbidden" });
 
   try {
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);

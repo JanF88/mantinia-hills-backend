@@ -6,7 +6,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 
-const KEY = Deno.env.get("ICAL_KEY") ?? "015681fdb57dfca7aaf38572f463bbcd";
+// Zugriffsschutz: ?key= wird gegen den Vault-Schlüssel 'cron_key' geprüft (RPC cron_key_ok).
 const APP_BASE = "https://clients.mantinia-hills.com";
 /** Erinnerung 1 ab so vielen Tagen nach Angebots-Versand. */
 const ERINNERN_NACH_TAGEN = 3;
@@ -169,7 +169,9 @@ function buttonHtml(url: string, label: string): string {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const url = new URL(req.url);
-  if (url.searchParams.get("key") !== KEY) return json(403, { error: "forbidden" });
+  const keyCheck = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const { data: keyOk } = await keyCheck.rpc("cron_key_ok", { p_key: url.searchParams.get("key") ?? "" });
+  if (keyOk !== true) return json(403, { error: "forbidden" });
 
   const smtpPass = Deno.env.get("SMTP_PASS");
   if (!smtpPass) return json(500, { error: "SMTP_PASS nicht gesetzt" });

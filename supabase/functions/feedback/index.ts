@@ -65,7 +65,16 @@ Deno.serve(async (req) => {
       console.error("Feedback-Insert fehlgeschlagen:", insErr.message);
       return json(500, { status: "fehler" });
     }
-    return json(200, { status: "ok" });
+    // Danke-Seite bietet den Link zur öffentlichen Bewertung (z. B. Google) an,
+    // falls in den Anbieterdaten hinterlegt. Bewusst für ALLE Sternezahlen:
+    // Google untersagt „Review Gating" (nur Zufriedene gezielt zur Bewertung leiten).
+    let bewertungUrl: string | undefined;
+    {
+      const { data: aRow } = await supabase.from("einstellungen").select("value").eq("key", "anbieter").maybeSingle();
+      const u = String((aRow?.value as Record<string, unknown> | null)?.bewertung_url ?? "").trim();
+      if (/^https:\/\//i.test(u)) bewertungUrl = u;
+    }
+    return json(200, { status: "ok", ...(bewertungUrl ? { bewertung_url: bewertungUrl } : {}) });
   } catch (err) {
     console.error("feedback Fehler:", err instanceof Error ? err.message : String(err));
     return json(500, { status: "fehler" });

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ladeEinstellungen, speichereEinstellung } from '../lib/einstellungen'
+import { supabase } from '../lib/supabase'
 import { saisonPreiseFuer } from '../lib/preisberechnung'
 import { heuteISO } from '../lib/format'
 import { MAIL_VORLAGEN_INFO, MAIL_SPRACHEN } from '../lib/mailVorlagen'
@@ -17,17 +18,19 @@ export default function Einstellungen() {
   const [mailSprache, setMailSprache] = useState<'de' | 'en' | 'gr'>('de')
   const [syncStatus, setSyncStatus] = useState<string | null>(null)
 
+  // Export-Schlüssel steht in den Kalender-URLs bei Booking/Airbnb und gibt nur
+  // „Belegt"-Zeiträume heraus (die /belegung ohnehin öffentlich zeigt).
   const ICAL_KEY = '015681fdb57dfca7aaf38572f463bbcd'
   const icalExportUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ical?key=${ICAL_KEY}`
 
   async function jetztSynchronisieren() {
     setSyncStatus('Synchronisiere …')
     try {
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ical-sync?key=${ICAL_KEY}`, { method: 'POST' })
-      const j = await res.json()
-      setSyncStatus(res.ok
-        ? `✓ Booking: ${j.booking ?? '–'} · Airbnb: ${j.airbnb ?? '–'}`
-        : `✗ Fehler: ${j.error ?? res.status}`)
+      // Login-Token des Admins statt Schlüssel (ical-sync prüft den User).
+      const { data: j, error } = await supabase.functions.invoke('ical-sync', { body: {} })
+      setSyncStatus(!error
+        ? `✓ Booking: ${j?.booking ?? '–'} · Airbnb: ${j?.airbnb ?? '–'}`
+        : `✗ Fehler: ${error.message}`)
     } catch (err) {
       setSyncStatus('✗ ' + (err instanceof Error ? err.message : String(err)))
     }
@@ -292,6 +295,16 @@ export default function Einstellungen() {
           <div><label>Bank</label><input value={e.anbieter.bank} onChange={(ev) => anbieterAendern('bank', ev.target.value)} /></div>
           <div><label>IBAN</label><input value={e.anbieter.iban} onChange={(ev) => anbieterAendern('iban', ev.target.value)} /></div>
           <div><label>BIC</label><input value={e.anbieter.bic} onChange={(ev) => anbieterAendern('bic', ev.target.value)} /></div>
+        </div>
+        <div className="zeile">
+          <div>
+            <label>Link „Bewertung schreiben" (Google)</label>
+            <input value={e.anbieter.bewertung_url ?? ''} placeholder="https://g.page/r/…/review" onChange={(ev) => anbieterAendern('bewertung_url', ev.target.value.trim())} />
+            <p className="text-hinweis" style={{ margin: '4px 0 0' }}>
+              Nach dem Absenden des Feedbacks sehen alle Gäste einen Button zu diesem Link (bewusst unabhängig von der Sternezahl, Google verbietet gezieltes Weiterleiten nur zufriedener Gäste). Leer lassen = kein Button.
+              Den Link finden Sie im Google-Unternehmensprofil unter „Rezensionen erhalten".
+            </p>
+          </div>
         </div>
       </details>
 

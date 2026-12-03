@@ -5,14 +5,15 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const KEY = Deno.env.get("ICAL_KEY") ?? "015681fdb57dfca7aaf38572f463bbcd";
+// Zugriffsschutz: pg_cron schickt ?key= (geprüft gegen den Vault-Schlüssel
+// 'cron_key' per RPC cron_key_ok); der „Jetzt synchronisieren"-Button der
+// Admin-App schickt stattdessen das Login-Token des Admins (Authorization).
 
-// CORS nötig, weil auch der „Jetzt synchronisieren"-Button der Admin-App
-// (Browser) diese Funktion aufruft — nicht nur der pg_cron-Job.
+// CORS nötig, weil auch der Admin-Button (Browser) diese Funktion aufruft.
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-  "Access-Control-Allow-Headers": "content-type",
+  "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
 };
 
 function json(status: number, body: unknown): Response {
@@ -55,7 +56,16 @@ function parseIcs(text: string): Ereignis[] {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const url = new URL(req.url);
-  if (url.searchParams.get("key") !== KEY) return json(403, { error: "forbidden" });
+  const keyCheck = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const { data: keyOk } = await keyCheck.rpc("cron_key_ok", { p_key: url.searchParams.get("key") ?? "" });
+  let erlaubt = keyOk === true;
+  const auth = req.headers.get("Authorization") ?? "";
+  if (!erlaubt && auth.startsWith("Bearer ")) {
+    // Nur Admins haben Logins (Signups sind deaktiviert) → gültiger User = berechtigt.
+    const { data: u } = await keyCheck.auth.getUser(auth.slice(7));
+    erlaubt = !!u?.user;
+  }
+  if (!erlaubt) return json(403, { error: "forbidden" });
 
   const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 

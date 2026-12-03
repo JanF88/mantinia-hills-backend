@@ -15,7 +15,20 @@ import StatusBadge from '../components/StatusBadge'
 interface Eintrag {
   buchung: Buchung
   hinweis: string
+  /** Überfällig: Hinweis rot hervorheben. */
+  warn?: boolean
 }
+
+/** Ab so vielen Tagen gilt eine unbearbeitete Anfrage als überfällig. */
+const ANFRAGE_UEBERFAELLIG_TAGE = 3
+/** Ab so vielen Tagen nach Bestätigung wird eine offene Anzahlung (Überweisung) zum Handlungsfall. */
+const ANZAHLUNG_NACHFASSEN_TAGE = 7
+
+function tageSeit(iso: string | null | undefined): number {
+  if (!iso) return 0
+  return Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000))
+}
+const tageText = (n: number) => `${n} ${n === 1 ? 'Tag' : 'Tagen'}`
 
 function Zeile({ e }: { e: Eintrag }) {
   const b = e.buchung
@@ -26,7 +39,7 @@ function Zeile({ e }: { e: Eintrag }) {
         <span className="text-klein">{datumDE(b.anreise)} – {datumDE(b.abreise)} · {b.personen} Pers.{b.gesamtpreis_eur != null ? ` · ${eur(b.gesamtpreis_eur)}` : ''}</span>
       </span>
       <span className="heute-rechts">
-        <span className="text-hinweis">{e.hinweis}</span>
+        <span className="text-hinweis" style={e.warn ? { color: '#b00020', fontWeight: 600 } : undefined}>{e.hinweis}</span>
         <StatusBadge status={b.status} />
       </span>
     </Link>
@@ -73,7 +86,24 @@ export default function Heute() {
     for (const b of alle) {
       // 1) Jetzt handeln — höchste Priorität
       if (b.status === 'neu') {
-        handeln.push({ buchung: b, hinweis: 'Angebot erstellen' })
+        const alter = tageSeit(b.created_at)
+        if (b.anreise < heuteISO) {
+          handeln.push({ buchung: b, hinweis: 'Anreise schon vorbei — absagen', warn: true })
+        } else {
+          handeln.push({
+            buchung: b,
+            hinweis: alter >= 1 ? `Angebot erstellen · wartet seit ${tageText(alter)}` : 'Angebot erstellen',
+            warn: alter >= ANFRAGE_UEBERFAELLIG_TAGE,
+          })
+        }
+        zugeteilt.add(b.id)
+      } else if (b.status === 'bestaetigt' && !b.reserviert_bis
+        && tageSeit(b.angenommen_am ?? b.created_at) >= ANZAHLUNG_NACHFASSEN_TAGE) {
+        handeln.push({
+          buchung: b,
+          hinweis: `Anzahlung seit ${tageText(tageSeit(b.angenommen_am ?? b.created_at))} offen — Zahlungseingang prüfen / nachfassen`,
+          warn: true,
+        })
         zugeteilt.add(b.id)
       } else if (restzahlungFaellig(b, tageVorher)) {
         handeln.push({
@@ -98,7 +128,7 @@ export default function Heute() {
       } else if (b.status === 'bestaetigt') {
         const hinweis = b.reserviert_bis
           ? `Gast zahlt gerade · reserviert bis ${new Date(b.reserviert_bis).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`
-          : 'Anzahlung ausstehend'
+          : `Anzahlung ausstehend · seit ${tageText(tageSeit(b.angenommen_am ?? b.created_at))}`
         wartet.push({ buchung: b, hinweis })
         zugeteilt.add(b.id)
       }

@@ -146,6 +146,8 @@ export interface Anbieter {
   iban: string
   bic: string
   bank: string
+  /** Link „Bewertung schreiben" (z. B. Google-Unternehmensprofil). Wird nach jedem abgesendeten Feedback angeboten (kein Review Gating). */
+  bewertung_url?: string
 }
 
 /** Ein Preisstand ab einem Stichtag (zeitabhängige Übernachtungspreise). */

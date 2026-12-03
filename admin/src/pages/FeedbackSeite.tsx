@@ -26,6 +26,8 @@ const TX = {
     ungueltigText: 'Diese Bewertung wurde bereits abgegeben oder der Link ist abgelaufen. Vielen Dank!',
     fehler: 'Das Absenden ist fehlgeschlagen. Bitte versuchen Sie es erneut.',
     sterneFehlt: 'Bitte wählen Sie 1–5 Sterne.',
+    oeffentlichText: 'Möchten Sie Ihre Erfahrung auch öffentlich teilen? Damit helfen Sie anderen Gästen bei der Entscheidung.',
+    oeffentlichButton: 'Bewertung auf Google schreiben',
   },
   en: {
     titel: 'How was your stay?',
@@ -42,6 +44,8 @@ const TX = {
     ungueltigText: 'This review has already been submitted or the link has expired. Thank you!',
     fehler: 'Submitting failed. Please try again.',
     sterneFehlt: 'Please select 1–5 stars.',
+    oeffentlichText: 'Would you like to share your experience publicly as well? It helps other guests decide.',
+    oeffentlichButton: 'Write a review on Google',
   },
   gr: {
     titel: 'Πώς ήταν η διαμονή σας;',
@@ -58,6 +62,8 @@ const TX = {
     ungueltigText: 'Η αξιολόγηση έχει ήδη υποβληθεί ή ο σύνδεσμος έχει λήξει. Ευχαριστούμε!',
     fehler: 'Η αποστολή απέτυχε. Δοκιμάστε ξανά.',
     sterneFehlt: 'Επιλέξτε 1–5 αστέρια.',
+    oeffentlichText: 'Θα θέλατε να μοιραστείτε την εμπειρία σας και δημόσια; Βοηθάτε έτσι άλλους επισκέπτες να αποφασίσουν.',
+    oeffentlichButton: 'Γράψτε μια κριτική στο Google',
   },
 }
 const t = TX[lang]
@@ -79,6 +85,7 @@ export default function FeedbackSeite() {
   const [einwilligung, setEinwilligung] = useState(false)
   const [sendet, setSendet] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
+  const [bewertungUrl, setBewertungUrl] = useState<string | null>(null)
 
   useEffect(() => {
     if (!token) { setZustand('ungueltig'); return }
@@ -99,7 +106,10 @@ export default function FeedbackSeite() {
         body: JSON.stringify({ token, sterne, text, veroeffentlichung_ok: einwilligung }),
       })
       const j = await res.json().catch(() => ({} as Record<string, unknown>))
-      if (j?.status === 'ok') setZustand('danke')
+      if (j?.status === 'ok') {
+        if (typeof j.bewertung_url === 'string' && /^https:\/\//i.test(j.bewertung_url)) setBewertungUrl(j.bewertung_url)
+        setZustand('danke')
+      }
       else if (j?.status === 'ungueltig') setZustand('ungueltig')
       else { setFehler(t.fehler); setSendet(false) }
     } catch {
@@ -124,6 +134,20 @@ export default function FeedbackSeite() {
           <div style={{ fontSize: 40, marginBottom: 10, color: '#681318' }}>{ok ? '★' : 'ℹ'}</div>
           <h1 style={{ color: '#681318', fontSize: 24, margin: '0 0 14px' }}>{ok ? t.dankeTitel : t.ungueltigTitel}</h1>
           <p style={{ fontSize: 15, lineHeight: 1.6, color: '#2c2c2a', margin: 0 }}>{ok ? t.dankeText : t.ungueltigText}</p>
+          {ok && bewertungUrl && (
+            <div style={{ marginTop: 24, paddingTop: 22, borderTop: '1px solid #e2ddd6' }}>
+              <p style={{ fontSize: 15, lineHeight: 1.6, color: '#2c2c2a', margin: '0 0 16px' }}>{t.oeffentlichText}</p>
+              <a
+                href={bewertungUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'inline-block', background: '#681318', color: '#fff', borderRadius: 8,
+                  padding: '14px 28px', fontSize: 15, fontWeight: 'bold', textDecoration: 'none',
+                }}
+              >{t.oeffentlichButton}</a>
+            </div>
+          )}
           {fuss}
         </div>
       </div>
