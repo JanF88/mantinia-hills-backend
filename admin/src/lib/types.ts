@@ -2,6 +2,7 @@ export type BuchungStatus =
   | 'neu'
   | 'angebot_erstellt'
   | 'bestaetigt'
+  | 'reserviert'
   | 'angezahlt'
   | 'bezahlt'
   | 'abgeschlossen'
@@ -20,6 +21,10 @@ export const ABLEHNUNGSGRUND_LABEL: Record<string, string> = {
   storniert_durch_gast: 'Gast hat abgesagt',
   abgelaufen: 'Angebot abgelaufen (automatisch)',
   nicht_bezahlt: 'Buchung nicht bezahlt (automatisch)',
+  zahlung_abgebrochen: 'Zahlung abgebrochen (automatisch)',
+  zahlung_fehlgeschlagen: 'Zahlung fehlgeschlagen (automatisch)',
+  zahlung_fehler: 'Technischer Fehler beim Zahlungsstart',
+  freigegeben: 'Reservierung freigegeben',
   sonstiges: 'Sonstiges',
 }
 
@@ -79,6 +84,46 @@ export interface Buchung {
   feedback_token: string | null
   /** Wann die Feedback-Mail versendet wurde (automatisch 2 Tage nach Abreise). */
   feedback_angefragt_am: string | null
+  // --- Buchungsstrecke mit Stripe (seit Phase 2) ---
+  stripe_checkout_session_id: string | null
+  stripe_payment_intent_id: string | null
+  /** Bei Buchung fälliger Betrag (Anzahlung oder voller Betrag). */
+  anzahlung_eur: number | null
+  rest_eur: number | null
+  /** Ab diesem Tag geht der Zahlungslink für den Rest raus. */
+  rest_faellig_am: string | null
+  rest_link_gesendet_am: string | null
+  rest_erinnert_am: string | null
+  rest_warnung_am: string | null
+  erstattet_eur: number
+  positionen: Position[] | null
+  agb_bestaetigt_am: string | null
+  zahlungsart: 'stripe' | 'ueberweisung' | null
+  /** Gesetzt = bitte prüfen (z. B. Zahlung trotz belegtem Zeitraum, Erstattung fehlgeschlagen). */
+  klaerung: string | null
+}
+
+/** Ein Zahlungseingang (Stripe oder Überweisung). */
+export interface Zahlung {
+  id: string
+  buchung_id: string
+  art: 'anzahlung' | 'voll' | 'rest'
+  methode: 'stripe' | 'ueberweisung'
+  betrag: number
+  stripe_checkout_session_id: string | null
+  stripe_payment_intent_id: string | null
+  erstattet_eur: number
+  dokument_id: string | null
+  eingegangen_am: string
+}
+
+/** Sperrzeit (Eigennutzung, Wartung): von = erster Tag, bis = Tag NACH dem letzten Tag. */
+export interface Sperrzeit {
+  id: string
+  von: string
+  bis: string
+  grund: string | null
+  created_at: string
 }
 
 /** Gäste-Feedback nach dem Aufenthalt (1–5 Sterne + Freitext). */
@@ -180,4 +225,22 @@ export interface Einstellungen {
   /** iCal-Feed-URLs der Portale (Import Booking/Airbnb → eigener Kalender). */
   ical_feeds: { booking: string; airbnb: string }
   mail_vorlagen: import('./mailVorlagen').MailVorlagenSprachen
+  // --- Buchungsstrecke (Phase 2) ---
+  mindest_naechte: number
+  vorlauf_tage: number
+  max_personen: number
+  restzahlung_tage_vorher: number
+  reservierung_minuten: number
+  ueberweisung_frist_tage: number
+  rest_erinnerung_tage: number
+  rest_hinweis_tage_vor_anreise: number
+  /** Verkäufer auf allen Dokumenten, z. B. „Thomas und Christian Mayer“. */
+  verkaeufer: string
+  /** Empfänger der Hinweise an den Betreiber; leer = Hauspostfach. */
+  benachrichtigung_email: string
+  agb_url: string
+  buchung_erfolg_url: string
+  buchung_abbruch_url: string
+  /** Eigene Texte der Gast-Mails (nur Deutsch); fehlt ein Text, gilt der Standard. */
+  mail_texte: Partial<Record<import('../../../supabase/functions/_shared/mailtexte.ts').VorlageName, { betreff: string; text: string }>>
 }

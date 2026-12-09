@@ -113,6 +113,7 @@ th.sortierbar:hover { color: var(--brand); }
 .badge-neu { background: #fff3e0; color: var(--orange); }
 .badge-angebot_erstellt { background: #e3f2fd; color: #1565c0; }
 .badge-bestaetigt { background: #e8f5e9; color: var(--gruen); }
+.badge-reserviert { background: #f0e2d6; color: #7a5230; }
 .badge-angezahlt { background: #d7ecd9; color: #1b5e20; }
 .badge-bezahlt { background: #c8e6c9; color: #124116; }
 .badge-abgeschlossen { background: #eceff1; color: #455a64; }
@@ -159,6 +160,13 @@ th.sortierbar:hover { color: var(--brand); }
 .kal-reserviert { background: #f0e2d6; color: #7a5230; border: 1px solid #c9a883; }
 .kal-anfrage { background: #f2f0eb; color: #6b6b6b; border: 1px dashed #b8b3a8; }
 .kal-extern { background: #2c4a63; color: #fff; cursor: default; }
+.kal-sperre { background: repeating-linear-gradient(45deg, #e9e6e0, #e9e6e0 4px, #d9d4cb 4px, #d9d4cb 8px); color: #4a4640; border: 1px solid #b8b3a8; }
+.kachel-reihe { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.kachel { background: var(--beige, #f7f4ef); border-radius: 8px; padding: 12px 14px; }
+.kachel-zahl { font-size: 22px; font-weight: 700; color: var(--brand, #681318); }
+.kachel-label { font-size: 12.5px; color: var(--grau); }
+.klaerung { background: #fff4e5; border-left: 3px solid var(--orange); padding: 10px 14px; border-radius: 6px; font-size: 13px; color: #6b4300; margin: 12px 0; }
+.daten-tabelle td:first-child { color: var(--grau); width: 42%; }
 .kal-belegung:hover { opacity: .85; }
 .kal-legende { display: inline-block; width: 14px; height: 11px; border-radius: 3px; vertical-align: middle; margin-right: 4px; }
 span.kal-legende.kal-anfrage { border-style: dashed; }

@@ -1,12 +1,12 @@
 // iCal-IMPORT: Holt die Belegungskalender von Booking/Airbnb (URLs in der
 // Einstellung `ical_feeds`) und spiegelt sie in die Tabelle ical_blockierungen.
-// Wird stündlich per pg_cron aufgerufen (verify_jwt=false, ?key= als Schutz).
+// Wird alle 15 Minuten per pg_cron aufgerufen und direkt nach jeder Buchung (verify_jwt=false, ?key= als Schutz).
 // Übertragen werden nur Zeiträume — Portale liefern keine Gästedaten.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // Zugriffsschutz: pg_cron schickt ?key= (geprüft gegen den Vault-Schlüssel
-// 'cron_key' per RPC cron_key_ok); der „Jetzt synchronisieren"-Button der
+// 'cron_key' per RPC cron_key_ok); der „Jetzt synchronisieren“-Button der
 // Admin-App schickt stattdessen das Login-Token des Admins (Authorization).
 
 // CORS nötig, weil auch der Admin-Button (Browser) diese Funktion aufruft.
@@ -59,6 +59,9 @@ Deno.serve(async (req) => {
   const keyCheck = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const { data: keyOk } = await keyCheck.rpc("cron_key_ok", { p_key: url.searchParams.get("key") ?? "" });
   let erlaubt = keyOk === true;
+  // Interner Aufruf anderer Edge Functions (z. B. direkt nach einer Buchung) mit dem Service-Role-Key.
+  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (!erlaubt && service && req.headers.get("Authorization") === `Bearer ${service}`) erlaubt = true;
   const auth = req.headers.get("Authorization") ?? "";
   if (!erlaubt && auth.startsWith("Bearer ")) {
     // Nur Admins haben Logins (Signups sind deaktiviert) → gültiger User = berechtigt.

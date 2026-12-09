@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { MONATSNAMEN, belegungsArt, buchungenAmTag, findeAbstandsKonflikte, tagISO } from '../lib/statistik'
 import { datumDE, eur } from '../lib/format'
-import type { Buchung, IcalBlockierung } from '../lib/types'
+import type { Buchung, IcalBlockierung, Sperrzeit } from '../lib/types'
 import StatusBadge from '../components/StatusBadge'
 
 const WOCHENTAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
@@ -28,6 +28,13 @@ export default function Kalender() {
   const [monat0, setMonat0] = useState(start.monat0)
   const [buchungen, setBuchungen] = useState<Buchung[]>([])
   const [extern, setExtern] = useState<IcalBlockierung[]>([])
+  const [sperrzeiten, setSperrzeiten] = useState<Sperrzeit[]>([])
+  const [neuVon, setNeuVon] = useState('')
+  const [neuBis, setNeuBis] = useState('')
+  const [neuGrund, setNeuGrund] = useState('')
+  const [sperrModus, setSperrModus] = useState(false)
+  const [sperrFehler, setSperrFehler] = useState<string | null>(null)
+  const [neuLaden, setNeuLaden] = useState(0)
   const navigate = useNavigate()
 
   // Angesehenen Monat merken, damit „Zum Kalender" nach einem Kontakt-Besuch
@@ -53,7 +60,44 @@ export default function Kalender() {
       .lt('von', bis)
       .gt('bis', von)
       .then(({ data }) => setExtern((data as IcalBlockierung[]) ?? []))
-  }, [jahr, monat0])
+    // Eigene Sperrzeiten (Eigennutzung, Wartung): bis = Tag NACH dem letzten gesperrten Tag
+    supabase
+      .from('sperrzeiten')
+      .select('*')
+      .lt('von', bis)
+      .gt('bis', von)
+      .order('von')
+      .then(({ data }) => setSperrzeiten((data as Sperrzeit[]) ?? []))
+  }, [jahr, monat0, neuLaden])
+
+  /** Klick auf einen Tag im Sperr-Modus: erst „von“, dann „bis“ (letzter gesperrter Tag). */
+  function tagGeklickt(iso: string) {
+    if (!sperrModus) return
+    if (!neuVon || (neuVon && neuBis)) { setNeuVon(iso); setNeuBis('') }
+    else if (iso < neuVon) { setNeuBis(neuVon); setNeuVon(iso) }
+    else setNeuBis(iso)
+  }
+
+  async function sperrzeitAnlegen() {
+    setSperrFehler(null)
+    const letzter = neuBis || neuVon
+    if (!neuVon) { setSperrFehler('Bitte den ersten gesperrten Tag wählen.'); return }
+    const d = new Date(letzter + 'T00:00:00')
+    d.setDate(d.getDate() + 1)
+    const { error } = await supabase.from('sperrzeiten').insert({ von: neuVon, bis: tagISO(d), grund: neuGrund.trim() || null })
+    if (error) { setSperrFehler('Speichern fehlgeschlagen: ' + error.message); return }
+    setNeuVon(''); setNeuBis(''); setNeuGrund(''); setSperrModus(false)
+    setNeuLaden((n) => n + 1)
+  }
+
+  async function sperrzeitEntfernen(s: Sperrzeit) {
+    const letzter = new Date(s.bis + 'T00:00:00')
+    letzter.setDate(letzter.getDate() - 1)
+    if (!window.confirm(`Sperrzeit ${datumDE(s.von)} – ${datumDE(tagISO(letzter))} aufheben? Der Zeitraum ist danach wieder buchbar.`)) return
+    const { error } = await supabase.from('sperrzeiten').delete().eq('id', s.id)
+    if (error) setSperrFehler('Entfernen fehlgeschlagen: ' + error.message)
+    else setNeuLaden((n) => n + 1)
+  }
 
   function blaettern(delta: number) {
     const d = new Date(jahr, monat0 + delta, 1)
@@ -115,6 +159,22 @@ export default function Kalender() {
         </div>
       )}
 
+      <div className="card">
+        <div style={{ display: 'flex', gap: 10, alignItems: 'end', flexWrap: 'wrap' }}>
+          <div style={{ maxWidth: 170 }}><label>Sperren ab</label><input type="date" value={neuVon} onChange={(e) => setNeuVon(e.target.value)} /></div>
+          <div style={{ maxWidth: 170 }}><label>bis einschließlich</label><input type="date" value={neuBis} min={neuVon || undefined} onChange={(e) => setNeuBis(e.target.value)} /></div>
+          <div style={{ flex: 1, minWidth: 160 }}><label>Grund (intern)</label><input value={neuGrund} placeholder="z. B. Eigennutzung, Renovierung" onChange={(e) => setNeuGrund(e.target.value)} /></div>
+          <button className="btn-primary" onClick={sperrzeitAnlegen} disabled={!neuVon}>Sperrzeit eintragen</button>
+          <button className={sperrModus ? 'btn-primary btn-klein' : 'btn-klein'} onClick={() => setSperrModus((m) => !m)}>
+            {sperrModus ? 'Tage anklicken … (beenden)' : 'Im Kalender wählen'}
+          </button>
+        </div>
+        <p className="text-klein" style={{ margin: '8px 0 0' }}>
+          Gesperrte Tage sind auf der Website nicht buchbar und werden an Booking.com und Airbnb als belegt gemeldet.
+        </p>
+        {sperrFehler && <div className="warnung">{sperrFehler}</div>}
+      </div>
+
       <div className="card" style={{ padding: 12 }}>
         <div className="kal-grid kal-kopf">
           {WOCHENTAGE.map((w) => <div key={w} className="kal-wtag">{w}</div>)}
@@ -126,9 +186,21 @@ export default function Kalender() {
               const iso = tagISO(tag)
               const belegt = buchungenAmTag(buchungen, iso)
               const externHeute = extern.filter((x) => x.von <= iso && iso < x.bis)
+              const sperreHeute = sperrzeiten.filter((x) => x.von <= iso && iso < x.bis)
+              const ausgewaehlt = sperrModus && neuVon && iso >= neuVon && iso <= (neuBis || neuVon)
               return (
-                <div key={ti} className={`kal-zelle${iso === heuteISO ? ' kal-heute' : ''}`}>
+                <div
+                  key={ti}
+                  className={`kal-zelle${iso === heuteISO ? ' kal-heute' : ''}`}
+                  style={{ ...(sperrModus ? { cursor: 'crosshair' } : {}), ...(ausgewaehlt ? { outline: '2px solid var(--brand)', outlineOffset: -2 } : {}) }}
+                  onClick={() => tagGeklickt(iso)}
+                >
                   <div className="kal-tag">{tag.getDate()}</div>
+                  {sperreHeute.map((x) => (
+                    <div key={x.id} className="kal-belegung kal-sperre" title={`Gesperrt${x.grund ? `: ${x.grund}` : ''}`}>
+                      {x.von === iso ? '▸ ' : ''}Gesperrt
+                    </div>
+                  ))}
                   {externHeute.map((x) => {
                     // Portale exportieren Buchungen UND Sperren/Schließungen —
                     // die Beschriftung des Feeds verrät, was es ist.
@@ -158,7 +230,7 @@ export default function Kalender() {
                         key={b.id}
                         className={`kal-belegung kal-${art}`}
                         title={`${b.vorname} ${b.nachname} · ${b.personen} Pers. · ${artLabel}`}
-                        onClick={() => navigate(`/anfragen/${b.id}`)}
+                        onClick={(ev) => { if (sperrModus) return; ev.stopPropagation(); navigate(`/buchungen/${b.id}`) }}
                       >
                         {b.anreise === iso ? '▸ ' : ''}{b.nachname}
                       </div>
@@ -170,17 +242,33 @@ export default function Kalender() {
           </div>
         ))}
         <div style={{ display: 'flex', gap: 18, marginTop: 12, fontSize: 13, color: 'var(--grau)', flexWrap: 'wrap' }}>
-          <span><span className="kal-legende kal-gebucht" /> Gebucht (Anzahlung getätigt)</span>
-          <span><span className="kal-legende kal-reserviert" /> Reserviert (Angebot versendet)</span>
-          <span><span className="kal-legende kal-anfrage" /> Anfrage</span>
+          <span><span className="kal-legende kal-gebucht" /> Gebucht / Bezahlt</span>
+          <span><span className="kal-legende kal-reserviert" /> Reserviert (Zahlung läuft, Überweisung offen, altes Angebot)</span>
+          <span><span className="kal-legende kal-anfrage" /> Alte Anfrage (blockiert nicht)</span>
           <span><span className="kal-legende kal-extern" /> Booking/Airbnb</span>
+          <span><span className="kal-legende kal-sperre" /> Sperrzeit</span>
           <span>▸ Anreisetag · Abreisetag zählt nicht</span>
         </div>
+
+        {sperrzeiten.length > 0 && (
+          <div className="kal-monatsliste">
+            {sperrzeiten.map((x) => {
+              const letzter = new Date(x.bis + 'T00:00:00')
+              letzter.setDate(letzter.getDate() - 1)
+              return (
+                <div key={x.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '6px 0' }}>
+                  <span><span className="kal-legende kal-sperre" /> <strong>Gesperrt</strong> {datumDE(x.von)} – {datumDE(tagISO(letzter))}{x.grund ? ` · ${x.grund}` : ''}</span>
+                  <button className="btn-klein" onClick={() => sperrzeitEntfernen(x)}>Aufheben</button>
+                </div>
+              )
+            })}
+          </div>
+        )}
 
         {imMonat.length > 0 && (
           <div className="kal-monatsliste">
             {imMonat.map((b) => (
-              <Link key={b.id} to={`/anfragen/${b.id}`}>
+              <Link key={b.id} to={`/buchungen/${b.id}`}>
                 <span>
                   <span className={`kal-legende kal-${belegungsArt(b)}`} />
                   <strong>{b.vorname} {b.nachname}</strong> · {b.personen} Pers. · {b.naechte} {b.naechte === 1 ? 'Nacht' : 'Nächte'}

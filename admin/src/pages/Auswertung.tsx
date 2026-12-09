@@ -245,7 +245,7 @@ export default function Auswertung() {
                 </div>
                 <div style={{ fontSize: 14, marginTop: 4 }}>
                   {f.buchungen ? (
-                    <Link to={`/anfragen/${f.buchung_id}`}>
+                    <Link to={`/buchungen/${f.buchung_id}`}>
                       <strong>{f.buchungen.vorname} {f.buchungen.nachname}</strong>
                     </Link>
                   ) : <strong>Unbekannter Gast</strong>}

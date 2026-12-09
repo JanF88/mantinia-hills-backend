@@ -86,7 +86,7 @@ export default function AnfrageDetail() {
       // 3) die Buchung selbst
       const { error } = await supabase.from('buchungen').delete().eq('id', buchung!.id)
       if (error) throw error
-      navigate('/anfragen')
+      navigate('/buchungen')
     } catch (err) {
       setFehler('Löschen fehlgeschlagen: ' + (err instanceof Error ? err.message : String(err)))
       setLoescht(false)
@@ -169,12 +169,15 @@ export default function AnfrageDetail() {
   }
   if (kannAblehnen && einstellungen) nebenaktionen.push({ label: 'Ablehnen …', onClick: () => setDialog('absage'), gefahr: true })
   if (kannStorno) nebenaktionen.push({ label: 'Stornieren …', onClick: () => setDialog('storno'), gefahr: true })
-  nebenaktionen.push({ label: 'Anfrage löschen …', onClick: () => setDialog('loeschen'), gefahr: true })
+  // Löschen nur ohne Rechnung (RE-Nummern müssen lückenlos bleiben); Angebote (AN) allein sind unkritisch.
+  if (!dokumente.some((d) => d.typ !== 'angebot')) {
+    nebenaktionen.push({ label: 'Anfrage löschen …', onClick: () => setDialog('loeschen'), gefahr: true })
+  }
 
   return (
     <>
       <p style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-        <Link to="/anfragen">← Zurück zur Liste</Link>
+        <Link to="/buchungen">← Zurück zur Liste</Link>
         <Link to="/kalender">📅 Zum Kalender</Link>
       </p>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>

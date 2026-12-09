@@ -19,3 +19,27 @@ verify_jwt = true
 # Schutz über den unratbaren annahme_token pro Buchung. Erzeugt serverseitig
 # die Anzahlungsrechnung und mailt sie dem Gast (nutzt dieselben SMTP-Secrets).
 verify_jwt = false
+
+# --- Buchungsstrecke mit Stripe (Phase 2) ---
+# Öffentlich: Website startet die Buchung (Prüfung, Preis, Reservierung, Checkout).
+[functions.buchung-starten]
+verify_jwt = false
+
+# Stripe ruft ohne Supabase-JWT auf; geschützt über die Stripe-Signatur (STRIPE_WEBHOOK_SECRET).
+[functions.stripe-webhook]
+verify_jwt = false
+
+# Link aus der Restzahlungs-Mail (Token), leitet auf Stripe Checkout weiter.
+[functions.rest-bezahlen]
+verify_jwt = false
+
+# Cron (Cron-Schlüssel) oder interner Aufruf (Service-Key), Prüfung im Code.
+[functions.restzahlung]
+verify_jwt = false
+
+# Verwaltung: Anmeldung wird im Code geprüft (istAdmin), damit Fehlertexte deutsch bleiben.
+[functions.stornieren]
+verify_jwt = false
+
+[functions.buchung-eintragen]
+verify_jwt = false

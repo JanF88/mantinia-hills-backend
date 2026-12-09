@@ -12,7 +12,19 @@ form-encoded an einen Zapier-Webhook UND an unsere Supabase Edge Function.
 - **Sofortangebot:** `anfrage-webhook` erstellt bei freiem Zeitraum (Anreise ≥ 2 Tage) sofort Angebot + PDF + Mail mit Annahme-Button (Status `angebot_erstellt`, `meta.sofortangebot`). Schalter: Einstellung `sofortangebot_aktiv`. Mails laufen per `EdgeRuntime.waitUntil` im Hintergrund.
 - **E-Mails** (Angebot mit Annahme-Button, Buchungsbestätigung, Rechnungen, Storno) gehen beim jeweiligen Schritt optional per Checkbox raus; Texte sind Vorlagen im Einstellungs-Key `mail_vorlagen` (Defaults: `admin/src/lib/mailVorlagen.ts`, Annahme-Default dupliziert in der Edge Function).
 
-## Workflow / Status-Maschine
+## Buchungsstrecke mit Stripe (Phase 2, ab Dez. 2026)
+
+- **Ablauf Website:** `buchung-starten` (öffentlich) prüft Regeln und Verfügbarkeit, rechnet den Preis serverseitig, reserviert (Status `reserviert`, `reserviert_bis` = 30 Min. + 1) und erzeugt eine Stripe-Checkout-Session. `stripe-webhook` verbucht die Zahlung (`_shared/zahlung.ts → zahlungVerbuchen`): Status `angezahlt` (30 %) bzw. `bezahlt` (100 %, wenn Anreise < `restzahlung_tage_vorher`), Rechnung (RE) mit PDF, Mail an Gast und Betreiber. Abbruch/Ablauf gibt den Zeitraum frei (`abgelehnt`, `ablehnungsgrund` zahlung_abgebrochen …).
+- **Rest:** Cron `restzahlung-taeglich` (Function `restzahlung`) schickt ab `rest_faellig_am` den Link auf `rest-bezahlen` (neue Checkout-Session), erinnert einmal, warnt den Betreiber kurz vor Anreise.
+- **Telefonbuchung:** `buchung-eintragen` (nur angemeldet) mit Aktionen `vorschau`, `eintragen` (Überweisung, offene Rechnung mit Giro-Code, `reserviert` bis Anreise), `zahlung_erfassen` (verknüpft die vorhandene Rechnung, keine neue Nummer), `freigeben`.
+- **Storno:** `stornieren` (nur angemeldet), `vorschau` / `ausfuehren`, Gebühr nach `storno_stufen`, Erstattung über Stripe (jüngste Zahlung zuerst), Stornorechnung. Modus `nur_erstatten` für Klärungsfälle.
+- **Verfügbarkeit nur an einer Stelle:** SQL `belegte_zeitraeume` / `zeitraum_frei` / `buchung_reservieren` (Advisory Lock). Regel: mindestens ein freier Tag zwischen zwei Aufenthalten. `belegung`, `ical` und `ical-sync` nutzen dieselbe Quelle; `sperrzeiten` blockieren zusätzlich.
+- **Idempotenz:** `stripe_ereignisse` (Event-ID), `zahlungen.stripe_checkout_session_id` unique, Lease `rechnung_lease_am`. Unklare Fälle setzen `buchungen.klaerung` und mailen den Betreiber; die Verwaltung zeigt sie unter „Bitte prüfen“.
+- **Gemeinsamer Code:** `supabase/functions/_shared/` (basis, preis, stripe, pdf, dokumente, mail, mailtexte, verfuegbarkeit, zahlung). Beim Deploy einer Function die benötigten `_shared`-Dateien mitschicken. `mailtexte.ts` ist reine Daten und wird auch von der Verwaltung importiert.
+- **Dokumente der neuen Strecke** nur Deutsch, Verkäufer aus Einstellung `verkaeufer`; Giro-Code-Empfänger bleibt `anbieter.inhaber`.
+- **Alte Strecke** (Anfrage → Angebot → PayPal/Überweisung) läuft bis Phase 4 parallel. Buchungen ohne `positionen` öffnen in der Verwaltung die alte Detailseite (`AnfrageDetail`); die öffentlichen Gastseiten `/angebot-annehmen`, `/angebot-angenommen`, `/zahlung` bleiben bis dahin.
+
+## Workflow / Status-Maschine (alte Strecke, bis Phase 4)
 
 neu → angebot_erstellt → bestaetigt → angezahlt → bezahlt → abgeschlossen
 Seitenwege: abgelehnt (aus neu/angebot_erstellt), storniert (aus bestaetigt/angezahlt/bezahlt —
@@ -27,9 +39,10 @@ Reserviert (angebot_erstellt/bestaetigt), Gebucht (ab Anzahlung).
 - **Umbauplan (Dez. 2026):** Phasen 0–4 (Absichern, Stripe, Backend, neue Website, Umschalten). Je Phase eigener Branch + Pull Request; nichts live, keine Migration, kein Function-Deploy ohne Jans Freigabe. Keine Buchung, kein Dokument, keine Rechnungsnummer löschen oder ändern.
 - Keine Schlüssel im Repository: Webhook-Schlüssel nur als Supabase-Secret `ANFRAGE_WEBHOOK_KEY` bzw. Build-Variable `WIDGET_WEBHOOK_KEY`, Stripe nur als Secrets `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET`.
 
-- Alle Preise/Saisonlogik kommen aus der Tabelle `einstellungen` (key/value jsonb) — niemals hartkodieren. Preisberechnung: `admin/src/lib/preisberechnung.ts` (Segment-Gruppierung pro Saison).
+- Alle Preise/Saisonlogik kommen aus der Tabelle `einstellungen` (key/value jsonb) — niemals hartkodieren. Preisberechnung neue Strecke: `supabase/functions/_shared/preis.ts` (serverseitig, maßgeblich); alte Strecke: `admin/src/lib/preisberechnung.ts`.
+- Status in SQL immer als `status::text` vergleichen (der Enum-Wert `reserviert` kam per eigener Migration dazu).
 - Dokumentnummern nur über die SQL-Funktion `naechste_dokument_nummer('AN'|'RE')` ziehen (atomar, jahresbasiert). AN = Angebote, RE = alle Rechnungen (lückenlose Serie).
-- Ein einziger Admin-User (jan@wespect.de); Signups in Supabase Auth deaktiviert; RLS überall `authenticated`-only.
+- Admin-Zugänge nur über die Benutzerverwaltung (Jan legt sie an); Signups in Supabase Auth deaktiviert; RLS überall `authenticated`-only.
 - UI-Sprache und Datenfelder sind deutsch (buchungen, dokumente, einstellungen).
 
 ## Befehle
