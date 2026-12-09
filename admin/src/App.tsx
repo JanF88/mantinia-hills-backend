@@ -9,9 +9,9 @@ import AngebotBestaetigen from './pages/AngebotBestaetigen'
 import FeedbackSeite from './pages/FeedbackSeite'
 import ZahlungStatus from './pages/ZahlungStatus'
 import Heute from './pages/Heute'
-import AnfragenListe from './pages/AnfragenListe'
-import AnfrageNeu from './pages/AnfrageNeu'
-import AnfrageDetail from './pages/AnfrageDetail'
+import BuchungenListe from './pages/BuchungenListe'
+import BuchungEintragen from './pages/BuchungEintragen'
+import BuchungDetail from './pages/BuchungDetail'
 import Kalender from './pages/Kalender'
 import Auswertung from './pages/Auswertung'
 import Einstellungen from './pages/Einstellungen'
@@ -37,6 +37,8 @@ export default function App() {
 
   // Öffentliche Gastseiten (kein Login): Bestätigungsseite (Klick aus der
   // Angebots-Mail) und Dankesseite (nach erfolgter Annahme).
+  // Angebot und PayPal-Zahlung gehören zur alten Strecke und bleiben, bis die
+  // alte Website in Phase 4 abgeschaltet ist (offene Angebots-Mails verlinken hierher).
   if (window.location.pathname === '/angebot-annehmen') return <AngebotBestaetigen />
   if (window.location.pathname === '/angebot-angenommen') return <AngebotAngenommen />
   if (window.location.pathname === '/feedback') return <FeedbackSeite />
@@ -69,14 +71,11 @@ export default function App() {
           <NavLink to="/heute" onClick={() => setMenuOffen(false)} className={({ isActive }) => (isActive ? 'aktiv' : '')}>
             Heute
           </NavLink>
-          <NavLink to="/anfragen" onClick={() => setMenuOffen(false)} className={({ isActive }) => (isActive ? 'aktiv' : '')}>
-            Anfragen
+          <NavLink to="/buchungen" onClick={() => setMenuOffen(false)} className={({ isActive }) => (isActive ? 'aktiv' : '')}>
+            Buchungen
           </NavLink>
           <NavLink to="/kalender" onClick={() => setMenuOffen(false)} className={({ isActive }) => (isActive ? 'aktiv' : '')}>
             Kalender
-          </NavLink>
-          <NavLink to="/auswertung" onClick={() => setMenuOffen(false)} className={({ isActive }) => (isActive ? 'aktiv' : '')}>
-            Auswertung
           </NavLink>
           <NavLink to="/einstellungen" onClick={() => setMenuOffen(false)} className={({ isActive }) => (isActive ? 'aktiv' : '')}>
             Einstellungen
@@ -88,9 +87,13 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Navigate to="/heute" replace />} />
           <Route path="/heute" element={<Heute />} />
-          <Route path="/anfragen" element={<AnfragenListe />} />
-          <Route path="/anfragen/neu" element={<AnfrageNeu />} />
-          <Route path="/anfragen/:id" element={<AnfrageDetail />} />
+          <Route path="/buchungen" element={<BuchungenListe />} />
+          <Route path="/buchungen/neu" element={<BuchungEintragen />} />
+          <Route path="/buchungen/:id" element={<BuchungDetail />} />
+          {/* Alte Links (Benachrichtigungs-Mails, Lesezeichen) */}
+          <Route path="/anfragen" element={<Navigate to="/buchungen" replace />} />
+          <Route path="/anfragen/neu" element={<Navigate to="/buchungen/neu" replace />} />
+          <Route path="/anfragen/:id" element={<BuchungDetail />} />
           <Route path="/kalender" element={<Kalender />} />
           <Route path="/auswertung" element={<Auswertung />} />
           <Route path="/einstellungen" element={<Einstellungen />} />

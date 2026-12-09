@@ -20,6 +20,8 @@ const RESERVIERT: Buchung['status'][] = ['angebot_erstellt', 'bestaetigt']
 export function belegungsArt(b: Buchung): BelegungsArt | null {
   if (GEBUCHT.includes(b.status)) return 'gebucht'
   if (RESERVIERT.includes(b.status)) return 'reserviert'
+  // Neue Strecke: Reservierung zählt nur, solange die Frist läuft.
+  if (b.status === 'reserviert') return b.reserviert_bis && Date.parse(b.reserviert_bis) > Date.now() ? 'reserviert' : null
   if (b.status === 'neu') return 'anfrage'
   return null
 }

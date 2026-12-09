@@ -76,6 +76,11 @@ mit jedem Deploy):
 Die Loader werden bei jedem Build aus `widget/Mantinia-XX-neu.html` erzeugt
 (`deploy/widget-build.mjs`). Nicht von Hand bearbeiten.
 
+## Buchungsstrecke mit Stripe (Phase 2)
+
+Reihenfolge, Stripe-Einrichtung und Testabnahme: siehe `deploy/PHASE2.md`.
+Die Verwaltung erst deployen, wenn beide Migrationen und die neuen Functions live sind.
+
 ## Prüfen nach jedem Deploy
 
 - https://clients.mantinia-hills.com lädt und zeigt den Login.

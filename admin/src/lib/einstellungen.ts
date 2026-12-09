@@ -21,6 +21,20 @@ const STANDARD_EINSTELLUNGEN: Record<string, unknown> = {
   storno_stufen: [{ min_tage: 60, prozent: 20 }, { min_tage: 30, prozent: 50 }, { min_tage: 7, prozent: 80 }, { min_tage: 0, prozent: 100 }],
   anbieter: { name: 'Ferienhaus Mantinia Hills', inhaber: '', strasse: '', ort: '', land: '', telefon: '', email: '', web: '', bank: '', iban: '', bic: '' },
   ical_feeds: { booking: '', airbnb: '' },
+  mindest_naechte: 5,
+  vorlauf_tage: 1,
+  max_personen: 6,
+  restzahlung_tage_vorher: 14,
+  reservierung_minuten: 30,
+  ueberweisung_frist_tage: 7,
+  rest_erinnerung_tage: 7,
+  rest_hinweis_tage_vor_anreise: 3,
+  verkaeufer: 'Thomas und Christian Mayer',
+  benachrichtigung_email: '',
+  agb_url: 'https://mantinia-hills.com/agb',
+  buchung_erfolg_url: 'https://mantinia-hills.com/buchung-erfolgreich',
+  buchung_abbruch_url: 'https://mantinia-hills.com/buchung-abgebrochen',
+  mail_texte: {},
 }
 
 /** Lädt alle Einstellungs-Keys als ein Objekt (Mail-Vorlagen mit Defaults aufgefüllt). */

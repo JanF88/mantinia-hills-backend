@@ -5,7 +5,7 @@ Anfragen laufen automatisch ein, pro Anfrage lassen sich **Angebots-PDF**,
 **Anzahlungsrechnung** und **Stornorechnung** erstellen (nur Download, kein
 automatischer Versand).
 
-**Admin-Oberfläche:** https://clients.mantinia-hills.com · Login: jan@wespect.de
+**Admin-Oberfläche:** https://clients.mantinia-hills.com
 
 ## Der Workflow
 
@@ -48,7 +48,7 @@ Lokale Entwicklung: `cd admin && npm install && npm run dev`
 ### Einmalige Einrichtung (Checkliste)
 
 - [ ] Supabase Dashboard → Authentication → Sign In / Up → **„Allow new users to sign up" deaktivieren**
-- [ ] Supabase Dashboard → Authentication → Users → **Admin-User jan@wespect.de anlegen** (Passwort selbst wählen)
+- [ ] Supabase Dashboard → Authentication → Users → **Admin-User anlegen** (Passwort selbst wählen)
 - [ ] Supabase Dashboard → Authentication → URL Configuration → Site-URL `https://clients.mantinia-hills.com`
 - [ ] Einstellungen in der Admin-App: **IBAN/BIC/Bank eintragen**
 - [ ] Widget-Snippet in one.com einbauen (`widget/snippet-diff.md`)

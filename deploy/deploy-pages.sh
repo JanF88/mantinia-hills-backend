@@ -24,8 +24,8 @@ rm -f admin/dist/.htaccess   # nur für Apache/Hostinger relevant
 echo "→ Push nach gh-pages …"
 TMP=$(mktemp -d)
 git -C admin/dist init -q -b gh-pages
-git -C admin/dist -c user.email="jan@wespect.de" -c user.name="Jan" add -A
-git -C admin/dist -c user.email="jan@wespect.de" -c user.name="Jan" commit -qm "Deploy $(date '+%Y-%m-%d %H:%M')"
+git -C admin/dist -c user.email="$(git config user.email)" -c user.name="$(git config user.name)" add -A
+git -C admin/dist -c user.email="$(git config user.email)" -c user.name="$(git config user.name)" commit -qm "Deploy $(date '+%Y-%m-%d %H:%M')"
 git -C admin/dist push -f "$REPO_URL" gh-pages:gh-pages
 rm -rf admin/dist/.git "$TMP"
 

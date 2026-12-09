@@ -1,5 +1,5 @@
 // Öffentlicher Lese-Endpunkt für die Website (verify_jwt=false).
-// Liefert NUR die preisrelevanten Einstellungen — keine Anbieter-/Bankdaten.
+// Liefert NUR die preisrelevanten Einstellungen und Buchungsregeln — keine Anbieter-/Bankdaten.
 // So kann das Anfrage-Formular auf mantinia-hills.com Preise + Endreinigung
 // live aus dem Backend ziehen.
 
@@ -16,7 +16,10 @@ Deno.serve(async (req) => {
 
   try {
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const KEYS = ["saison_preise", "preis_perioden", "monat_zu_saison", "saison_namen", "personen_schwelle", "endreinigung_eur", "transfer_optionen"];
+    // Buchungsregeln (Mindestaufenthalt, Vorlauf, Anzahlung …) für das Widget; alles aus den Einstellungen.
+    const KEYS = ["saison_preise", "preis_perioden", "monat_zu_saison", "saison_namen", "personen_schwelle", "endreinigung_eur", "transfer_optionen",
+      "mindest_naechte", "vorlauf_tage", "max_personen", "anzahlung_prozent_default", "restzahlung_tage_vorher", "reservierung_minuten",
+      "storno_stufen", "agb_url"];
     const { data, error } = await supabase.from("einstellungen").select("key,value").in("key", KEYS);
     if (error) throw error;
     const out: Record<string, unknown> = {};

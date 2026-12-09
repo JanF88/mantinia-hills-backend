@@ -9,6 +9,18 @@ import MailTest from '../components/MailTest'
 import Benutzer from './Benutzer'
 import type { Einstellungen as EinstellungenTyp } from '../lib/types'
 import type { MailVorlagen } from '../lib/mailVorlagen'
+import { STANDARD_VORLAGEN, VORLAGEN_INFO, type VorlageName } from '../../../supabase/functions/_shared/mailtexte.ts'
+
+/** Zahlenfeld der Buchungsstrecke (ganze Zahlen). */
+function ZahlFeld({ label, wert, onWert, hinweis }: { label: string; wert: number; onWert: (z: number) => void; hinweis?: string }) {
+  return (
+    <div>
+      <label>{label}</label>
+      <input type="number" step="1" value={wert} onChange={(ev) => { const z = parseInt(ev.target.value, 10); if (!isNaN(z)) onWert(z) }} />
+      {hinweis && <p className="text-klein" style={{ margin: '4px 0 0' }}>{hinweis}</p>}
+    </div>
+  )
+}
 
 export default function Einstellungen() {
   const [e, setE] = useState<EinstellungenTyp | null>(null)
@@ -107,6 +119,22 @@ export default function Einstellungen() {
     set('anbieter', { ...e!.anbieter, [feld]: wert })
   }
 
+  /** Eigener Text der neuen Gast-Mails; identisch mit dem Standard = kein eigener Text. */
+  function mailTextAendern(name: VorlageName, feld: 'betreff' | 'text', wert: string) {
+    const alt = e!.mail_texte?.[name] ?? { betreff: '', text: '' }
+    const neu = { ...alt, [feld]: wert === STANDARD_VORLAGEN[name][feld] ? '' : wert }
+    const texte = { ...(e!.mail_texte ?? {}) }
+    if (!neu.betreff && !neu.text) delete texte[name]
+    else texte[name] = neu
+    set('mail_texte', texte)
+  }
+
+  function mailTextZuruecksetzen(name: VorlageName) {
+    const texte = { ...(e!.mail_texte ?? {}) }
+    delete texte[name]
+    set('mail_texte', texte)
+  }
+
   function vorlageAendern(key: keyof MailVorlagen, feld: 'betreff' | 'text', wert: string) {
     const alle = e!.mail_vorlagen
     const satz = alle[mailSprache]
@@ -195,6 +223,7 @@ export default function Einstellungen() {
               onChange={(ev) => { const z = parseInt(ev.target.value, 10); if (!isNaN(z)) set('angebot_gueltig_tage', z) }} />
           </div>
         </div>
+        <p className="text-klein" style={{ margin: '12px 0 4px' }}><strong>Nur alte Anfrage-Strecke</strong> (bis zur Umstellung der Website):</p>
         <div className="zeile">
           <div>
             <label>Abschlussrechnung fällig (Tage vor Anreise)</label>
@@ -223,6 +252,47 @@ export default function Einstellungen() {
       </details>
 
       <details className="card akkordeon">
+        <summary>Buchungsregeln und Zahlung</summary>
+        <div className="zeile">
+          <ZahlFeld label="Mindestaufenthalt (Nächte)" wert={e.mindest_naechte} onWert={(z) => set('mindest_naechte', z)} />
+          <ZahlFeld label="Vorlauf (Tage bis Anreise)" wert={e.vorlauf_tage} onWert={(z) => set('vorlauf_tage', z)} hinweis="1 = frühestens morgen" />
+          <ZahlFeld label="Höchstens Personen" wert={e.max_personen} onWert={(z) => set('max_personen', z)} />
+        </div>
+        <div className="zeile">
+          <ZahlFeld label="Restzahlung (Tage vor Anreise)" wert={e.restzahlung_tage_vorher} onWert={(z) => set('restzahlung_tage_vorher', z)}
+            hinweis="An diesem Tag geht der Zahlungslink raus. Wer später bucht, zahlt sofort den vollen Betrag." />
+          <ZahlFeld label="Erinnerung Rest nach (Tagen)" wert={e.rest_erinnerung_tage} onWert={(z) => set('rest_erinnerung_tage', z)} />
+          <ZahlFeld label="Hinweis an Sie (Tage vor Anreise)" wert={e.rest_hinweis_tage_vor_anreise} onWert={(z) => set('rest_hinweis_tage_vor_anreise', z)}
+            hinweis="Ist der Rest dann noch offen, bekommen Sie eine E-Mail." />
+        </div>
+        <div className="zeile">
+          <ZahlFeld label="Reservierung beim Bezahlen (Minuten)" wert={e.reservierung_minuten} onWert={(z) => set('reservierung_minuten', z)}
+            hinweis="Mindestens 30 (Vorgabe von Stripe)." />
+          <ZahlFeld label="Zahlungsziel Überweisung (Tage)" wert={e.ueberweisung_frist_tage} onWert={(z) => set('ueberweisung_frist_tage', z)}
+            hinweis="Für Telefonbuchungen, spätestens Tag vor Anreise." />
+          <div />
+        </div>
+        <p className="text-klein">Die Anzahlung in Prozent steht oben unter „Nebenkosten &amp; Fristen“.</p>
+        <div className="zeile">
+          <div>
+            <label>Verkäufer auf allen Dokumenten</label>
+            <input value={e.verkaeufer} onChange={(ev) => set('verkaeufer', ev.target.value)} />
+          </div>
+          <div>
+            <label>Hinweise an (E-Mail)</label>
+            <input type="email" value={e.benachrichtigung_email} placeholder="leer = Hauspostfach" onChange={(ev) => set('benachrichtigung_email', ev.target.value.trim())} />
+          </div>
+        </div>
+        <div className="zeile">
+          <div><label>Link AGB</label><input value={e.agb_url} onChange={(ev) => set('agb_url', ev.target.value.trim())} /></div>
+        </div>
+        <div className="zeile">
+          <div><label>Seite nach erfolgreicher Zahlung</label><input value={e.buchung_erfolg_url} onChange={(ev) => set('buchung_erfolg_url', ev.target.value.trim())} /></div>
+          <div><label>Seite nach Abbruch</label><input value={e.buchung_abbruch_url} onChange={(ev) => set('buchung_abbruch_url', ev.target.value.trim())} /></div>
+        </div>
+      </details>
+
+      <details className="card akkordeon">
         <summary>Storno-Staffel</summary>
         <table style={{ maxWidth: 460 }}>
           <thead>
@@ -245,7 +315,35 @@ export default function Einstellungen() {
 
       <h3 className="gruppe-titel">E-Mail-Texte</h3>
       <details className="card akkordeon">
-        <summary>E-Mail-Texte</summary>
+        <summary>E-Mail-Texte der Buchung</summary>
+        <p style={{ fontSize: 13, color: 'var(--grau)', marginTop: 0 }}>
+          Diese Mails verschickt das System automatisch. Platzhalter in geschweiften Klammern werden beim Versand ersetzt,
+          <strong> **Text**</strong> wird fett, eine Leerzeile beginnt einen neuen Absatz. Signatur mit Logo und Kontaktdaten wird automatisch angehängt.
+          Solange Sie nichts ändern, gilt der Standardtext.
+        </p>
+        {(Object.keys(VORLAGEN_INFO) as VorlageName[]).map((name) => {
+          const info = VORLAGEN_INFO[name]
+          const eigen = e.mail_texte?.[name]
+          const betreff = eigen?.betreff || STANDARD_VORLAGEN[name].betreff
+          const text = eigen?.text || STANDARD_VORLAGEN[name].text
+          return (
+            <details key={name} className="unter-akkordeon">
+              <summary>{info.label}{eigen ? ' · eigener Text' : ''}</summary>
+              <p style={{ fontSize: 12.5, color: 'var(--grau)', margin: '8px 0' }}>
+                Wird versendet {info.wann}. Platzhalter: {info.platzhalter.map((p) => `{${p}}`).join(' · ')}
+              </p>
+              <label>Betreff</label>
+              <input value={betreff} onChange={(ev) => mailTextAendern(name, 'betreff', ev.target.value)} />
+              <label style={{ marginTop: 8 }}>Text</label>
+              <textarea rows={11} value={text} onChange={(ev) => mailTextAendern(name, 'text', ev.target.value)} />
+              {eigen && <button className="btn-klein" style={{ marginTop: 8 }} onClick={() => mailTextZuruecksetzen(name)}>Standardtext wiederherstellen</button>}
+            </details>
+          )
+        })}
+      </details>
+
+      <details className="card akkordeon">
+        <summary>E-Mail-Texte der alten Anfrage-Strecke (bis zur Umstellung)</summary>
         <p style={{ fontSize: 13, color: 'var(--grau)', marginTop: 0 }}>
           Platzhalter in geschweiften Klammern werden beim Versand automatisch ersetzt.
           <strong> **Text**</strong> wird fett dargestellt, eine Leerzeile beginnt einen neuen Absatz.
@@ -322,7 +420,7 @@ export default function Einstellungen() {
         <summary>Kalender-Sync (Booking / Airbnb)</summary>
         <p style={{ fontSize: 13, color: 'var(--grau)', marginTop: 0 }}>
           Belegungen werden per iCal in <strong>beide Richtungen</strong> abgeglichen: Buchungen von den Portalen
-          sperren automatisch euren Website-Kalender (Import läuft stündlich), und die Portale können eure
+          sperren automatisch euren Website-Kalender (Import läuft alle 15 Minuten), und die Portale können eure
           Direktbuchungen über die Export-URL unten blocken. Hinweis: iCal ist verzögert — die Portale
           aktualisieren nur alle paar Stunden.
         </p>
