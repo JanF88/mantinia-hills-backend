@@ -1,0 +1,8 @@
+# Netlify: baut Verwaltung + Widget-Loader aus diesem Repository.
+# WIDGET_WEBHOOK_KEY als Environment variable im Netlify-Projekt setzen (nicht hier!).
+[build]
+  command = "bash deploy/build.sh"
+  publish = "admin/dist"
+
+[build.environment]
+  NODE_VERSION = "22"

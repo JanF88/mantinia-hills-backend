@@ -1,0 +1,3 @@
+# SPA-Fallback für Cloudflare Pages und Netlify: unbekannte Pfade liefern die App.
+# Echte Dateien (z. B. /widget/de.js, /logo-email.png) haben immer Vorrang.
+/*    /index.html   200

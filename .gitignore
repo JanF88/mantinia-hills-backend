@@ -6,3 +6,10 @@ dist/
 .DS_Store
 *.log
 admin/public/widget/
+
+# Lokale Arbeitskopien der Widgets (enthalten ggf. Schlüssel) – nie einchecken
+widget/*.txt
+widget/*.rtf
+widget/vorschau-*.html
+widget/extract-*
+widget/snippet-*.md

@@ -21,8 +21,19 @@ mkdirSync(ziel, { recursive: true })
 
 const SPRACHEN = { de: 'Mantinia-DE-neu.html', en: 'Mantinia-EN-neu.html', gr: 'Mantinia-GR-neu.html' }
 
+// Spam-Schutz-Schlüssel der öffentlichen Endpunkte (anfrage-webhook, direkt-buchen).
+// Steht NICHT im Repository, sondern wird beim Build eingesetzt:
+//   Cloudflare Pages / Netlify: Umgebungsvariable WIDGET_WEBHOOK_KEY
+//   lokal: WIDGET_WEBHOOK_KEY=… ./deploy/deploy-pages.sh
+// Derselbe Wert muss im Supabase-Secret ANFRAGE_WEBHOOK_KEY stehen.
+const PLATZHALTER = '__WIDGET_WEBHOOK_KEY__'
+const SCHLUESSEL = (process.env.WIDGET_WEBHOOK_KEY ?? '').trim()
+if (!/^[A-Za-z0-9_-]{16,}$/.test(SCHLUESSEL)) {
+  throw new Error('WIDGET_WEBHOOK_KEY fehlt oder ist ungültig (mind. 16 Zeichen: A-Z, a-z, 0-9, _ oder -). Build abgebrochen.')
+}
+
 for (const [sprache, datei] of Object.entries(SPRACHEN)) {
-  const quelle = readFileSync(join(wurzel, 'widget', datei), 'utf8')
+  const quelle = readFileSync(join(wurzel, 'widget', datei), 'utf8').split(PLATZHALTER).join(SCHLUESSEL)
   const start = quelle.indexOf('<script>')
   const ende = quelle.lastIndexOf('</script>')
   if (start < 0 || ende < 0) throw new Error(`${datei}: kein <script>-Block gefunden`)

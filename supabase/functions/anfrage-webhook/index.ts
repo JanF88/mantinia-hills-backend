@@ -1,9 +1,7 @@
 // Öffentlicher Webhook für Buchungsanfragen vom Website-Widget (mantinia-hills.com).
 // Nimmt denselben form-encoded Payload entgegen, den das Widget an Zapier sendet.
 //
-// Der ?key=-Parameter ist reiner Spam-Schutz: Er steht im öffentlichen
-// Seitenquelltext und ist bewusst kein Geheimnis. Überschreibbar per
-// Function-Secret ANFRAGE_WEBHOOK_KEY.
+// Der ?key=-Parameter ist reiner Spam-Schutz (siehe WEBHOOK_KEYS).
 //
 // Sofortangebot (seit 03.12.2026): Ist der Zeitraum frei und weit genug in der
 // Zukunft, erstellt die Funktion sofort das Angebot (Preis SERVERSEITIG, PDF,
@@ -21,8 +19,14 @@ import { erzeugePdf, pdfLang, sofortAngebotInhalt, type Anbieter, type Position 
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 
-const WEBHOOK_KEY = Deno.env.get("ANFRAGE_WEBHOOK_KEY") ??
-  "358df55578f41fd3941997948f028e8b";
+// Spam-Schutz (kein Geheimnis, steht im ausgelieferten Widget): Supabase-Secret
+// ANFRAGE_WEBHOOK_KEY, mehrere gültige Schlüssel kommagetrennt (Wechsel: "NEU,ALT").
+// Ohne Secret wird jede Anfrage abgelehnt – der Schlüssel steht nicht mehr im Code.
+const WEBHOOK_KEYS = (Deno.env.get("ANFRAGE_WEBHOOK_KEY") ?? "").split(",").map((s) => s.trim()).filter((s) => s.length >= 16);
+function schluesselOk(k: string | null): boolean {
+  if (!WEBHOOK_KEYS.length) console.error("ANFRAGE_WEBHOOK_KEY ist nicht gesetzt");
+  return !!k && WEBHOOK_KEYS.includes(k);
+}
 const APP_BASE = "https://clients.mantinia-hills.com";
 /** Kürzere Vorlaufzeit → kein Automatismus, der Eigentümer entscheidet selbst. */
 const MIN_VORLAUF_TAGE = 2;
@@ -350,7 +354,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json(405, { error: "method not allowed" });
 
   const url = new URL(req.url);
-  if (url.searchParams.get("key") !== WEBHOOK_KEY) {
+  if (!schluesselOk(url.searchParams.get("key"))) {
     return json(403, { error: "forbidden" });
   }
 

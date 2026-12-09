@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Baut die Admin-App und veröffentlicht sie auf GitHub Pages (Branch gh-pages).
-# Live unter https://clients.mantinia-hills.com — bei jedem Update erneut ausführen.
+# ÜBERGANG: Baut die Admin-App und veröffentlicht sie auf GitHub Pages (Branch gh-pages).
+# Nur bis zum Umzug auf Cloudflare Pages / Netlify nutzen (siehe DEPLOY.md), danach löschen.
+# Aufruf: WIDGET_WEBHOOK_KEY=… ./deploy/deploy-pages.sh
 set -euo pipefail
+: "${WIDGET_WEBHOOK_KEY:?WIDGET_WEBHOOK_KEY setzen (siehe deploy/DEPLOY.md)}"
 
 export PATH="$HOME/.local/node-v22.14.0-darwin-arm64/bin:$PATH"
 cd "$(dirname "$0")/.."

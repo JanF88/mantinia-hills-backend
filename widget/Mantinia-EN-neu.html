@@ -352,7 +352,7 @@
   var CLEANING_FEE = 180; // Fallback – overwritten from backend
   var personenSchwelle = 5; // Fallback
   var BACKEND = "https://fiicnznmxbahfnansckp.supabase.co/functions/v1";
-  var BACKEND_WEBHOOK = BACKEND + "/anfrage-webhook?key=358df55578f41fd3941997948f028e8b";
+  var BACKEND_WEBHOOK = BACKEND + "/anfrage-webhook?key=__WIDGET_WEBHOOK_KEY__";
 
   var TOTAL_STEPS = 6;
   var step = 0;
@@ -631,7 +631,7 @@
   $('fa-back').addEventListener('click',function(){ if(step>0) showStep(step-1); });
 
   /* ---- Direct booking: availability, booking and invoice handled by the backend ---- */
-  var DIREKT_URL = BACKEND + "/direkt-buchen?key=358df55578f41fd3941997948f028e8b";
+  var DIREKT_URL = BACKEND + "/direkt-buchen?key=__WIDGET_WEBHOOK_KEY__";
   $('fa-anfrage-klein').addEventListener('click', function(){ if(!this.disabled) submit(); });
 
   var DIREKT_TXT = {

@@ -360,7 +360,7 @@
 
   /* Backend clients.mantinia-hills.com */
   var BACKEND = "https://fiicnznmxbahfnansckp.supabase.co/functions/v1";
-  var BACKEND_WEBHOOK = BACKEND + "/anfrage-webhook?key=358df55578f41fd3941997948f028e8b";
+  var BACKEND_WEBHOOK = BACKEND + "/anfrage-webhook?key=__WIDGET_WEBHOOK_KEY__";
   /* ========================================================= */
 
   var TOTAL_STEPS = 6;
@@ -640,7 +640,7 @@
   $('fa-back').addEventListener('click',function(){ if(step>0) showStep(step-1); });
 
   /* ---- Direktbuchung: Verfügbarkeit + Buchung + Rechnung übernimmt das Backend ---- */
-  var DIREKT_URL = BACKEND + "/direkt-buchen?key=358df55578f41fd3941997948f028e8b";
+  var DIREKT_URL = BACKEND + "/direkt-buchen?key=__WIDGET_WEBHOOK_KEY__";
   $('fa-anfrage-klein').addEventListener('click', function(){ if(!this.disabled) submit(); });
 
   var DIREKT_TXT = {

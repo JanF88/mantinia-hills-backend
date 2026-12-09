@@ -17,7 +17,14 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { angebotInhalt, erzeugePdf, pdfLang, type Anbieter, type Position } from "./pdf.ts";
 
-const WEBHOOK_KEY = Deno.env.get("ANFRAGE_WEBHOOK_KEY") ?? "358df55578f41fd3941997948f028e8b";
+// Spam-Schutz (kein Geheimnis, steht im ausgelieferten Widget): Supabase-Secret
+// ANFRAGE_WEBHOOK_KEY, mehrere gültige Schlüssel kommagetrennt (Wechsel: "NEU,ALT").
+// Ohne Secret wird jede Anfrage abgelehnt – der Schlüssel steht nicht mehr im Code.
+const WEBHOOK_KEYS = (Deno.env.get("ANFRAGE_WEBHOOK_KEY") ?? "").split(",").map((s) => s.trim()).filter((s) => s.length >= 16);
+function schluesselOk(k: string | null): boolean {
+  if (!WEBHOOK_KEYS.length) console.error("ANFRAGE_WEBHOOK_KEY ist nicht gesetzt");
+  return !!k && WEBHOOK_KEYS.includes(k);
+}
 /** So lange ist der Zeitraum während der Zahlung für den Gast reserviert. */
 const RESERVIERUNG_MINUTEN = 45;
 
@@ -77,7 +84,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json(405, { status: "fehler" });
 
   const url = new URL(req.url);
-  if (url.searchParams.get("key") !== WEBHOOK_KEY) return json(403, { status: "fehler" });
+  if (!schluesselOk(url.searchParams.get("key"))) return json(403, { status: "fehler" });
 
   try {
     const text = await req.text();
